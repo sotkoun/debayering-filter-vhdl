@@ -1,0 +1,16 @@
+# Vivado temporary and log files
+*.jou
+*.log
+*.str
+*.os
+.Xil/
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.gen/
+
+# Desktop specific or OS junk
+Thumbs.db
+.DS_Store
