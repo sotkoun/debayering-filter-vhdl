@@ -58,14 +58,16 @@ begin
 
 
     -- Master and Slave FSM combinational logic
-combinational : process(S_curr, count, temp_valid_in, row_index, col_index, pixel_counter)
+--combinational : process(S_curr, count, temp_valid_in, row_index, col_index, pixel_counter)
 --combinational : process(S_curr, count, temp_valid_in, row_index, col_index, p_0_0, p_0_1, p_0_2, p_1_0, p_1_1, p_1_2, p_2_0, p_2_1, p_2_2)
+combinational : process(all)
     begin
     
         S_next <= S_curr; -- Default to hold state
         R <= (others => '0'); -- Default output
         G <= (others => '0');
         B <= (others => '0');
+        temp_finished <= '0';
         
         case S_curr is
             when S_IDLE => 
