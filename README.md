@@ -24,7 +24,7 @@ Located in `simulation_debayering_filter/`, this section focuses on the hardware
 - **Testbench**: Utilizes the **VHDL TextIO library** to read raw pixel data from text files and write the processed RGB results back to disk.
 - **Verification**: Results are validated against a software golden reference (MATLAB/Python) to ensure bit-perfect accuracy.
 
-### ### Note on the Sensitivity List in `debayering-filter-vhdl/simulation_debayering_filter/processing.vhd`
+### Note on the Sensitivity List in `debayering-filter-vhdl/simulation_debayering_filter/processing.vhd`
 
 In the `processing.vhd` file, the combinational process of the FSM is defined. In the code, there are three forms (two in comments) for the sensitivity list:
 
