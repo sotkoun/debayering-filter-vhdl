@@ -24,16 +24,18 @@ Located in `simulation_debayering_filter/`, this section focuses on the hardware
 - **Testbench**: Utilizes the **VHDL TextIO library** to read raw pixel data from text files and write the processed RGB results back to disk.
 - **Verification**: Results are validated against a software golden reference (MATLAB/Python) to ensure bit-perfect accuracy.
 
-### Σημείωση για τη Λίστα Ευαισθησίας (Sensitivity List) στο debayering-filter-vhdl/simulation_debayering_filter/processing.vhd
-Στο αρχείο `processing.vhd`, ορίζεται το συνδυαστικό process του FSM. Στον κώδικα υπάρχουν τρεις μορφές (οι δύο σε σχόλια) για τη λίστα ευαισθησίας:
+### ### Note on the Sensitivity List in `debayering-filter-vhdl/simulation_debayering_filter/processing.vhd`
+
+In the `processing.vhd` file, the combinational process of the FSM is defined. In the code, there are three forms (two in comments) for the sensitivity list:
+
 1. `combinational : process(all)`
 2. `combinational : process(S_curr, count, temp_valid_in, row_index, col_index, p_0_0, p_0_1, p_0_2, p_1_0, p_1_1, p_1_2, p_2_0, p_2_1, p_2_2)`
 3. `combinational : process(S_curr, count, temp_valid_in, row_index, col_index, pixel_counter)`
 
-**Επεξήγηση λειτουργίας στο Simulation:**
-Οι επιλογές **1** και **2** είναι **ακριβώς το ίδιο πράγμα**. Στη VHDL, ο κανόνας για ένα συνδυαστικό (combinational) process είναι ότι μέσα στις παρενθέσεις (Sensitivity List) πρέπει να μπουν **ΟΛΑ τα σήματα που "διαβάζεις" μέσα σε αυτό**. Δηλαδή, ό,τι υπάρχει στα δεξιά ενός `=` και ό,τι υπάρχει μέσα σε `if` ή `case`. 
+**Explanation of Simulation Behavior:**
+Options 1 and 2 are exactly the same. In VHDL, the rule for a combinational process is that the parentheses (Sensitivity List) must include ALL the signals "read" inside the block. That means everything on the right side of an assignment (`=`) and everything evaluated inside an `if` or `case` statement.
 
-Το `process(all)` της VHDL-2008 συμπεριλαμβάνει αυτόματα όλα αυτά τα σήματα που διαβάζονται (όπως τα σήματα των pixels `p_0_0` κ.λπ.), οπότε η συμπεριφορά στο simulation είναι ταυτόσημη με το να γράψεις όλα τα σήματα αναλυτικά (όπως στην επιλογή 2). Αντίθετα, η επιλογή 3 είναι λανθασμένη, διότι λείπουν τα pixels τα οποία διαβάζονται μέσα στο process για τον υπολογισμό των RGB, με αποτέλεσμα ο simulator να μην ανανεώνει τις εξόδους όταν αυτά αλλάζουν.
+The `process(all)` construct from VHDL-2008 automatically includes all these read signals (such as the `p_0_0` pixel signals, etc.). Therefore, its behavior in simulation is identical to writing out all the signals explicitly (as seen in Option 2). Conversely, Option 3 is incorrect because it omits the pixel signals that are read inside the process to calculate the RGB outputs. As a result, the simulator fails to update the outputs whenever those pixel values change.
 
 ---
 
