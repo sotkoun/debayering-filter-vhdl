@@ -21,6 +21,9 @@ if {[string equal [get_filesets -quiet sources_1] ""]} {
 }
 add_files -norecurse -fileset [get_filesets sources_1] [glob ${origin_dir}/src/*.vhd]
 
+# Ορισμός του processing.vhd ως VHDL-2008
+set_property file_type {VHDL 2008} [get_files *processing.vhd]
+
 # 2. Προσθήκη του IP (FIFO) - Πολύ σημαντικό!
 add_files -norecurse -fileset [get_filesets sources_1] [glob ${origin_dir}/src/ip/fifo_generator_0/*.xci]
 
