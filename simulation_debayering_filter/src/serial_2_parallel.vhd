@@ -36,7 +36,7 @@ architecture Structural of serial_2_parallel is
 
     -- Internal Control Signals
     signal RST         : std_logic := '0';
-    signal counter     : integer range 0 to image_pixels*image_pixels - 1 := 0;
+    signal counter     : integer range 0 to image_pixels*image_pixels := 0;
     signal s2p_keep_run     : integer range 0 to 3*image_pixels-1 := 0;
     signal read_en_0   : std_logic := '0';
     signal read_en_1   : std_logic := '0';
