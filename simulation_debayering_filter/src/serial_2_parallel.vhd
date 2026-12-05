@@ -36,7 +36,7 @@ architecture Structural of serial_2_parallel is
 
     -- Internal Control Signals
     signal RST         : std_logic := '0';
-    signal counter     : integer range 0 to 3*image_pixels-1 := 0;
+    signal counter     : integer range 0 to image_pixels*image_pixels - 1 := 0;
     signal s2p_keep_run     : integer range 0 to 3*image_pixels-1 := 0;
     signal read_en_0   : std_logic := '0';
     signal read_en_1   : std_logic := '0';
@@ -46,7 +46,7 @@ architecture Structural of serial_2_parallel is
     signal write_en_2  : std_logic := '0';
     signal s2p_keep_running_en : std_logic := '0';
     signal s2p_stop : std_logic := '0';
-
+    signal s_en : std_logic := '0';
 
     COMPONENT fifo_generator_0
         PORT (
@@ -68,6 +68,7 @@ architecture Structural of serial_2_parallel is
         port (
             clk   : in  std_logic;
             reset : in  std_logic;
+            en    : in std_logic;
             d     : in  std_logic_vector(N-1 downto 0);
             q     : out std_logic_vector(N-1 downto 0)
         );
@@ -91,6 +92,7 @@ begin
     RST <= not(rst_n);
     counter_out <= std_logic_vector(to_unsigned(counter, counter_out'length));
     write_en_0  <= valid_in;
+    
 
     ---------------------------------------------------------------------------
     -- FIFO AND DFF INSTANTIATIONS
@@ -110,7 +112,8 @@ begin
     dff0 : d_flip_flop_generic 
         port map(
             clk => clk, 
-            reset => RST, 
+            reset => RST,
+            en => s_en, 
             d => ram_fifo_0_out, 
             q => dff_out_0);
         
@@ -118,13 +121,15 @@ begin
         port map(
             clk => clk, 
             reset => RST, 
+            en => s_en,
             d => dff_out_0,      
             q => dff_out_1);
     
     dff2 : d_flip_flop_generic 
         port map(
             clk => clk, 
-            reset => RST, 
+            reset => RST,
+            en => s_en, 
             d => dff_out_1,      
             q => dff_out_2);
     
@@ -144,21 +149,24 @@ begin
     dff3 : d_flip_flop_generic 
         port map(
             clk => clk, 
-            reset => RST, 
+            reset => RST,
+            en => s_en, 
             d => ram_fifo_1_out, 
             q => dff_out_3);
         
     dff4 : d_flip_flop_generic 
         port map(
             clk => clk, 
-            reset => RST, 
+            reset => RST,
+            en => s_en, 
             d => dff_out_3,      
             q => dff_out_4);
     
     dff5 : d_flip_flop_generic 
         port map(
             clk => clk, 
-            reset => RST, 
+            reset => RST,
+            en => s_en, 
             d => dff_out_4,      
             q => dff_out_5);
 
@@ -178,21 +186,24 @@ begin
     dff6 : d_flip_flop_generic
         port map(
             clk => clk,
-            reset => RST, 
+            reset => RST,
+            en => s_en, 
             d => ram_fifo_2_out, 
             q => dff_out_6);
     
     dff7 : d_flip_flop_generic 
         port map(
             clk => clk, 
-            reset => RST, 
+            reset => RST,
+            en => s_en, 
             d => dff_out_6,      
             q => dff_out_7);
     
     dff8 : d_flip_flop_generic
         port map(
             clk => clk, 
-            reset => RST, 
+            reset => RST,
+            en => s_en, 
             d => dff_out_7,      
             q => dff_out_8);
 
@@ -207,7 +218,8 @@ begin
     p21 <= dff_out_7;
     p22 <= dff_out_8;
 
-    
+   s_en <= (valid_in or s2p_keep_running_en);
+   
     process(clk, rst_n)
     begin
         if (rst_n = '0') then
@@ -220,10 +232,19 @@ begin
             s2p_stop <='0';
             s2p_keep_run <= 0;
             s2p_keep_running_en <= '0';
+            
 
         elsif rising_edge(clk) then
-           
-            if (valid_in = '1') then
+            if (valid_in = '0' and s2p_keep_running_en = '0') then 
+                read_en_0 <= '0';
+                read_en_1 <= '0';
+                read_en_2 <= '0';
+                write_en_1 <= '0';
+                write_en_2 <= '0';
+                s2p_keep_run <= 0;
+                s2p_keep_running_en <= '0';
+                
+            elsif (valid_in = '1') then
                 -- Default states for each pulse
                 write_en_1 <= '0';
                 write_en_2 <= '0';
@@ -273,7 +294,9 @@ begin
                     s2p_keep_running_en <='0';
                 end if;
                 s2p_keep_run <= s2p_keep_run + 1;
-
+            
+--            elsif (valid_in = '0') then 
+--                s2p_stop <= '1';
             end if;
        end if;
     end process;

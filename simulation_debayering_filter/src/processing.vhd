@@ -40,19 +40,21 @@ begin
             col_index <= 0;
             S_curr <= S_IDLE;
         elsif rising_edge(clk) then
-            S_curr <= S_next;
-            if(unsigned(count) >= (2*image_pixels) + 2) then
-                row_index <= pixel_counter / image_pixels;
-                col_index <= pixel_counter mod image_pixels;
-                pixel_counter <= pixel_counter + 1;
-                if(pixel_counter = image_pixels*image_pixels) then
-                    pixel_counter <= 0;
-                    col_index <= 0;
-                    row_index <=0;
-                                      
-                end if;    
---                pixel_counter <= pixel_counter + 1;
-            end if;
+            if temp_valid_in = '1' then
+                S_curr <= S_next;
+                if(unsigned(count) >= (2*image_pixels) + 2) then
+                    row_index <= pixel_counter / image_pixels;
+                    col_index <= pixel_counter mod image_pixels;
+                    pixel_counter <= pixel_counter + 1;
+                    if(pixel_counter = image_pixels*image_pixels) then
+                        pixel_counter <= 0;
+                        col_index <= 0;
+                        row_index <=0;
+                                          
+                    end if;    
+    --                pixel_counter <= pixel_counter + 1;
+                end if;
+            end if; 
         end if;
     end process;
 
@@ -120,7 +122,7 @@ combinational : process(all)
                         S_next <= last_row;
 
                     elsif ((col_index) = image_pixels - 1) then
-                        G <= std_logic_vector(resize((resize(unsigned(p_2_1), 12) + resize(unsigned(p_1_2), 12) + resize(unsigned(p_0_1), 12)) / 3, 8));
+                        G <= std_logic_vector(resize((resize(unsigned(p_2_1), 12) + resize(unsigned(p_1_2), 12) + resize(unsigned(p_0_1), 12)) / 4, 8));
                         R <= std_logic_vector(resize((resize(unsigned(p_2_2), 12) + resize(unsigned(p_0_2), 12)) / 4, 8));
                         B <= p_1_1;
                         S_next <= middle; 

@@ -38,7 +38,10 @@ begin
             stop <='0';
 
         elsif rising_edge(clk) then
-            if valid_in = '1' then
+            if (valid_in = '0' and keep_running_en = '0') then 
+                t_t_valid_in <= valid_in;
+                t_valid_out <= '0';
+            elsif valid_in = '1' then
                 if ( counter_for_valid_out < 2*image_pixels + 2)then
                     t_valid_out <= '0';
                 elsif (counter_for_valid_out >= 2*image_pixels + 2) then 
@@ -66,7 +69,10 @@ begin
                     keep_running_en <='0';
                 end if;
                 keep_run <= keep_run + 1;
-                
+            
+--            elsif (valid_in = '0') then 
+--                stop <= '1';
+                    
             end if;
                 
         end if;

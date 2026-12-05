@@ -73,7 +73,7 @@ BEGIN
         END IF;
     END PROCESS;
 
-    -- 4. Stimulus Process
+ -- 4. Stimulus Process (με παύσεις στο valid_in όπως το AXI DMA)
     stim_proc : PROCESS
         VARIABLE line_buf    : line;
         VARIABLE int_val     : INTEGER;
@@ -86,25 +86,29 @@ BEGIN
         WAIT FOR 100 ns;
 
         -- Reset Sequence 
-        -- rst_n <= '1';
-        -- WAIT FOR 40 ns;
         rst_n <= '1';
         WAIT FOR 130 ns;
 
         WAIT UNTIL rising_edge(clk);
 
         new_image <= '1';
-        valid_in  <= '1';
         
         WHILE NOT endfile(input_file) LOOP
             readline(input_file, line_buf);
             read(line_buf, int_val);
             
-            pixel <= std_logic_vector(to_unsigned(int_val, 8));
+            valid_in <= '1';
+            pixel    <= std_logic_vector(to_unsigned(int_val, 8));
             pixel_count := pixel_count + 1;
             
             WAIT FOR clk_period;
-            new_image <= '0'; 
+            new_image <= '0';
+
+            -- Παύση 4 κύκλων κάθε 16 pixels (προσομοίωση AXI DMA bursts)
+            IF (pixel_count MOD 16 = 0) AND (NOT endfile(input_file)) THEN
+                valid_in <= '0';
+                WAIT FOR 4 * clk_period;
+            END IF;
         END LOOP;
 
         valid_in <= '0';
@@ -112,15 +116,12 @@ BEGIN
 
         REPORT "Pixels sent: " & integer'image(pixel_count) & ". Waiting for image_finished...";
         
---        WAIT UNTIL image_finished = '1';
---        WAIT FOR clk_period;
-        
         WAIT UNTIL rising_edge(clk) AND image_finished = '1';
         WAIT UNTIL rising_edge(clk);
 
         REPORT "Simulation finished successfully.";
         
---        std.env.stop; 
+        WAIT; -- Σταματάει το process για να μην ξανατρέξει από την αρχή
     END PROCESS;
 
 END testbench;
