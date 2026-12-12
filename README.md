@@ -1,4 +1,4 @@
-# VHDL Debayering Filter for Zynq SoC
+﻿# VHDL Debayering Filter for Zynq SoC
 
 This repository contains a professional VHDL implementation of a **Debayering (Demosaicing) Filter** targeted for Xilinx Zynq-7000 SoC FPGAs. The project is inspired by the **"Digital VLSI Systems"** laboratory course at the School of Electrical and Computer Engineering, **National Technical University of Athens (NTUA)**.
 
@@ -7,7 +7,7 @@ The filter converts raw camera sensor data captured through a **Bayer Color Filt
 
 ### Project Structure
 - **`simulation_debayering_filter/`**: Core hardware logic, windowing mechanisms, and behavioral testbench (100% verified).
-- **`axi_stream_version/`**: *(Under Development)* Implementation featuring AXI4-Stream interfaces for high-speed PS-PL communication.
+- **`axi_stream_version/`**: Packaged AXI4-Stream IP (`debayering_filter_ip_1_0`), Zynq Block Design Tcl script (`filter_system.tcl`), and Zynq VIP / AXI DMA SystemVerilog testbench (100% verified).
 
 ---
 
@@ -41,30 +41,41 @@ The `process(all)` construct from VHDL-2008 automatically includes all these rea
 
 ---
 
-## Part B: AXI-Stream Integration
-Located in `axi_stream_version/`, this part wraps the core filter with industry-standard interfaces for integration into a Zynq System-on-Chip.
+## Part B: AXI-Stream Integration & Zynq SoC Verification
+Located in `axi_stream_version/`, this part wraps the core filter into a custom Vivado IP (`debayering_filter_ip_v1_0`) with standard AXI4-Stream interfaces for high-throughput communication with the Zynq Processing System via AXI DMA.
 
 ### Target SoC Architecture
-- **AXI4-Stream Slave**: Receives 8-bit raw pixel data (`Slave_TDATA[7:0]`) from the ARM processor.
-- **AXI4-Stream Master**: Transmits 32-bit packets containing the reconstructed RGB values (`"00000000" & R[7:0] & G[7:0] & B[7:0]`).
-- **DMA Communication**: The data transfer between the **Processing System (PS)** and **Programmable Logic (PL)** is managed via **Direct Memory Access (DMA)** for maximum throughput.
+- **AXI4-Stream Slave (`S00_AXIS`)**: Receives 8-bit raw Bayer pixel data (`S00_AXIS_TDATA[7:0]`) from the AXI DMA MM2S channel.
+- **AXI4-Stream Master (`M00_AXIS`)**: Transmits 32-bit packets containing the reconstructed RGB values (`"00000000" & R[7:0] & G[7:0] & B[7:0]`) with `TLAST` assertion at the end of the frame to the AXI DMA S2MM channel.
+- **Backpressure & Flow Control**: Both the Serial-to-Parallel line buffers (`ready_out_in_s2p`) and the interpolation pipeline (`ready_out_in_processing`) stall cleanly when downstream `M00_AXIS_TREADY` deasserts or upstream `S00_AXIS_TVALID` pauses between DMA bursts.
+- **Key Synchronization Fix**: Converted FIFO `wr_en` and `rd_en` signals in `serial_2_parallel.vhd` to combinational logic gated by `s_en = (valid_in or s2p_keep_running_en) and ready_out_in_s2p`. This eliminates 1-cycle FIFO read/write pointer drift during `TVALID` gaps between AXI DMA bursts and `TREADY` backpressure.
+
+### System-Level Simulation & Verification
+- **Status**: **Verified (100% Bit-Accurate — 1024/1024 pixels, `MAE = [0, 0, 0]`, `MSE = 0.0000`, `PSNR = inf dB`)**.
+- **Testbench (`sim/tb_filter_system.sv`)**: Uses the **Zynq-7000 Verification IP (VIP)** to configure the AXI DMA engine over AXI4-Lite, stream a 32x32 raw Bayer frame (`1,024` bytes) from simulated DDR memory through the PL accelerator, and dump the DMA-received RGB output to `rgb_out_32x32.txt` for bit-exact comparison against the golden reference.
 
 ---
 
 ## Technical Specifications
 - **Target Board**: Digilent Zybo Z7 (Zynq-7000 SoC).
 - **Input**: 8-bit streaming pixels (Raster Scan).
-- **Output**: Concurrent 8-bit R, G, B components.
-- **Language**: VHDL-2008.
-- **Toolchain**: Xilinx Vivado & Vitis.
+- **Output**: Concurrent 8-bit R, G, B components (packed in 32-bit AXI4-Stream words in Part B).
+- **Language**: VHDL-2008 & SystemVerilog (Zynq VIP Testbench).
+- **Toolchain**: Xilinx Vivado & Vitis (2022.2).
 
 ## Acknowledgments
 This project is based on the 5th Laboratory Exercise of the **Digital VLSI Systems** course at **NTUA**.
 
 ---
 
-### How to Use this Repository
-1. Clone the repository.
-2. Navigate to `simulation_debayering_filter/`.
-3. Open Vivado and run `source debayer_filter_project.tcl` to recreate the project.
-4. Launch the behavioral simulation and compare `data/output_rgb.txt` with the provided golden reference.
+## How to Use this Repository
+
+### Option 1: Standalone Core Simulation (Part A)
+1. Clone the repository and navigate to `simulation_debayering_filter/`.
+2. Open Vivado and run `source debayer_filter_project.tcl` in the Tcl Console to recreate the project.
+3. Launch the behavioral simulation and compare `data/output_rgb.txt` with the provided golden reference.
+
+### Option 2: AXI-Stream IP & Zynq VIP System Simulation (Part B)
+1. Create a new Vivado project targeting the **Zybo Z7** board and add `axi_stream_version/ip_repo` to **Settings -> IP -> Repository**.
+2. Source `axi_stream_version/filter_system.tcl` in the Vivado Tcl Console to rebuild the Zynq + AXI DMA + Debayering IP Block Design.
+3. Add `axi_stream_version/sim/tb_filter_system.sv` as the simulation top module, place `input.txt` in the simulation run directory, and run the behavioral simulation (`run all`) to generate `rgb_out_32x32.txt`.
