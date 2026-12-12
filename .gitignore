@@ -1,0 +1,15 @@
+﻿*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.tmp/
+*.gen/
+.Xil/
+*.jou
+*.log
+*.str
+*.zip
+vivado*.backup.*
+__pycache__/
+.ipynb_checkpoints/
