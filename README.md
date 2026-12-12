@@ -54,6 +54,8 @@ Located in `axi_stream_version/`, this part wraps the core filter into a custom 
 - **Status**: **Verified (100% Bit-Accurate — 1024/1024 pixels, `MAE = [0, 0, 0]`, `MSE = 0.0000`, `PSNR = inf dB`)**.
 - **Testbench (`sim/tb_filter_system.sv`)**: Uses the **Zynq-7000 Verification IP (VIP)** to configure the AXI DMA engine over AXI4-Lite, stream a 32x32 raw Bayer frame (`1,024` bytes) from simulated DDR memory through the PL accelerator, and dump the DMA-received RGB output to `rgb_out_32x32.txt` for bit-exact comparison against the golden reference.
 
+![Bit-Exact Verification Result](assets/verification_result.png)
+
 ---
 
 ## Technical Specifications
