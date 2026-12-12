@@ -76,7 +76,7 @@ architecture Structural of serial_2_parallel is
     
     component generic_mux2to1
     generic (
-        WIDTH : integer := 8 -- Προεπιλογή στα 8 bits
+        WIDTH : integer := 8 -- ?????????? ??? 8 bits
     );
     port (
         sel : in  std_logic;
@@ -91,8 +91,14 @@ begin
 
     RST <= not(rst_n);
     counter_out <= std_logic_vector(to_unsigned(counter, counter_out'length));
-    write_en_0  <= valid_in;
     
+    
+    write_en_0  <= valid_in;
+    read_en_0  <= '1' when (s_en = '1' and (counter >= image_pixels or s2p_keep_running_en = '1')) else '0';
+    write_en_1 <= '1' when (s_en = '1' and (counter >= image_pixels + 1 or s2p_keep_running_en = '1')) else '0';
+    read_en_1  <= '1' when (s_en = '1' and (counter >= 2*image_pixels or s2p_keep_running_en = '1')) else '0';
+    write_en_2 <= '1' when (s_en = '1' and (counter >= 2*image_pixels + 1 or s2p_keep_running_en = '1')) else '0';
+    read_en_2  <= '1' when (s_en = '1' and (counter >= 3*image_pixels or s2p_keep_running_en = '1')) else '0';
 
     ---------------------------------------------------------------------------
     -- FIFO AND DFF INSTANTIATIONS
@@ -224,11 +230,11 @@ begin
     begin
         if (rst_n = '0') then
             counter <= 0;
-            read_en_0 <= '0';
-            read_en_1 <= '0';
-            read_en_2 <= '0';
-            write_en_1 <= '0';
-            write_en_2 <= '0';
+--            read_en_0 <= '0';
+--            read_en_1 <= '0';
+--            read_en_2 <= '0';
+--            write_en_1 <= '0';
+--            write_en_2 <= '0';
             s2p_stop <='0';
             s2p_keep_run <= 0;
             s2p_keep_running_en <= '0';
@@ -236,40 +242,40 @@ begin
 
         elsif rising_edge(clk) then
             if (valid_in = '0' and s2p_keep_running_en = '0') then 
-                read_en_0 <= '0';
-                read_en_1 <= '0';
-                read_en_2 <= '0';
-                write_en_1 <= '0';
-                write_en_2 <= '0';
+--                read_en_0 <= '0';
+--                read_en_1 <= '0';
+--                read_en_2 <= '0';
+--                write_en_1 <= '0';
+--                write_en_2 <= '0';
                 s2p_keep_run <= 0;
                 s2p_keep_running_en <= '0';
                 
             elsif (valid_in = '1') then
                 -- Default states for each pulse
-                write_en_1 <= '0';
-                write_en_2 <= '0';
-                read_en_0 <= '0';
-                read_en_1 <= '0';
-                read_en_2 <= '0';
+--                write_en_1 <= '0';
+--                write_en_2 <= '0';
+--                read_en_0 <= '0';
+--                read_en_1 <= '0';
+--                read_en_2 <= '0';
 
-                -- FIFO Control based on pixel count
-                if (counter >= image_pixels-1) then
-                    read_en_0 <= '1';
-                end if;
-                if (counter >= image_pixels) then
-                    write_en_1 <= '1';
-                end if;
+--                -- FIFO Control based on pixel count
+--                if (counter >= image_pixels-1) then
+--                    read_en_0 <= '1';
+--                end if;
+--                if (counter >= image_pixels) then
+--                    write_en_1 <= '1';
+--                end if;
 
-                if (counter >= 2*image_pixels-1) then
-                    read_en_1 <= '1';
-                end if;
+--                if (counter >= 2*image_pixels-1) then
+--                    read_en_1 <= '1';
+--                end if;
                 
-                if (counter >= 2*image_pixels) then
-                    write_en_2 <= '1';
-                end if;
+--                if (counter >= 2*image_pixels) then
+--                    write_en_2 <= '1';
+--                end if;
                 
                 if (counter >= 3*image_pixels - 1) then
-                    read_en_2 <= '1';
+--                    read_en_2 <= '1';
                     if (counter = image_pixels*image_pixels - 2) then
                         s2p_keep_running_en <='1';
                     end if;
@@ -277,11 +283,11 @@ begin
                 counter <= counter + 1;
             elsif(s2p_stop = '1') then 
                 counter <= 0;
-                read_en_0 <= '0';
-                read_en_1 <= '0';
-                read_en_2 <= '0';
-                write_en_1 <= '0';
-                write_en_2 <= '0';
+--                read_en_0 <= '0';
+--                read_en_1 <= '0';
+--                read_en_2 <= '0';
+--                write_en_1 <= '0';
+--                write_en_2 <= '0';
                 s2p_stop <='0';
                 s2p_keep_run <= 0;
                 s2p_keep_running_en <= '0';
@@ -295,8 +301,7 @@ begin
                 end if;
                 s2p_keep_run <= s2p_keep_run + 1;
             
---            elsif (valid_in = '0') then 
---                s2p_stop <= '1';
+
             end if;
        end if;
     end process;
